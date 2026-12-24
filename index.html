@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Type &amp; Tone — Skala Huruf, Palet &amp; Kontras</title>
+  <link rel="icon" id="app-favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12.5' cy='16' r='8.5' fill='%2320211E'/%3E%3Ccircle cx='20.5' cy='16' r='8.5' fill='%23EC4B22' fill-opacity='0.9'/%3E%3Ccircle cx='16.5' cy='16' r='2.2' fill='%23FFFEFA'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Lora:ital,wght@0,400..700;1,400..700&family=Outfit:wght@300..800&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Sora:wght@300..800&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet" />
@@ -2929,6 +2930,14 @@
       state.theme = t.id;
       document.documentElement.setAttribute('data-theme', t.id);
       storeSet('typecolor_theme', t.id);
+      var fav = document.getElementById('app-favicon');
+      if (fav && t.sw && t.sw.length >= 3) {
+        var fBg = encodeURIComponent(t.sw[0]);
+        var fInk = encodeURIComponent(t.sw[1]);
+        var fAcc = encodeURIComponent(t.sw[2]);
+        var fMode = t.id === 'monolith' ? 'screen' : 'multiply';
+        fav.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12.5' cy='16' r='8.5' fill='" + fInk + "'/%3E%3Ccircle cx='20.5' cy='16' r='8.5' fill='" + fAcc + "' fill-opacity='0.9' style='mix-blend-mode:" + fMode + "'/%3E%3Ccircle cx='16.5' cy='16' r='2.2' fill='" + fBg + "'/%3E%3C/svg%3E";
+      }
       document.getElementById('theme-chip-label').textContent = t.short;
       var dots = document.getElementById('theme-chip-dots').querySelectorAll('span');
       t.sw.forEach(function (c, i) { if (dots[i]) dots[i].style.background = c; });

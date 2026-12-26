@@ -5108,6 +5108,7 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
       var harmony = HARMONIES.find(function (h) { return h.id === cp.harmony; });
       var mood = MOODS.find(function (m) { return m.id === cp.mood; });
       content.push('<text x="' + R + '" y="91" text-anchor="end" fill="' + ink + '" font-family="' + display + '" font-size="32" font-weight="700" letter-spacing="-1.7">Type <tspan fill="' + accent + '">&amp;</tspan> Tone</text>');
+      label(R, 121, 'by @sudrajateguh', 17, muted, 300, regular, 'end');
       label(X, 118, preset ? preset.name : 'Palet dari gambar', 72, ink, 600, display);
       label(X + 3, 179, 'Harmoni ' + harmony.name + '   ·   Suasana ' + mood.name + '   ·   ' + state.hFont + ' / ' + state.bFont, 22, muted, 400, regular);
       var dots = 40;
@@ -5732,8 +5733,8 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
       // Observe stable containers, so redrawing a palette while dragging does not
       // restart an entrance. Resolve their current children only when they appear.
       var motionScale = 4 / 9;
-      var screenTiming = 0.45;
-      var screenDuration = 1200;
+      var screenTiming = 0.3375;
+      var screenDuration = 900;
       var staggerScale = (11 / 15) * screenTiming;
       document.documentElement.style.setProperty('--motion-scale', motionScale);
       var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -5788,14 +5789,15 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
         return delay + items.length * step;
       }
 
-      function revealPanel(panel, lead, firstDelay = 0) {
+      function revealPanel(panel, lead, headerSelector) {
         if (revealObserver) revealObserver.disconnect();
         document.querySelectorAll('[data-reveal-pending]').forEach(function (node) {
           node.removeAttribute('data-reveal-pending');
         });
         if (reducedMotion.matches || !window.IntersectionObserver || !panel.animate) return;
-        var panelStart = performance.now();
-        nextReveal = panelStart + lead;
+        var header = headerSelector ? Array.from(document.querySelectorAll(headerSelector)) : [];
+        header.forEach(function (node) { node.setAttribute('data-reveal-pending', ''); });
+        var firstBatch = true;
         var observer = new IntersectionObserver(function (entries) {
           if (observer !== revealObserver || !panel.classList.contains('active')) return;
           var batch = [];
@@ -5809,11 +5811,16 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
           });
           if (!batch.length || reducedMotion.matches) return;
           var now = performance.now();
-          // Fast scrolling must not leave new content waiting for the previous screen.
-          var wait = Math.max(0, Math.min(775 * staggerScale, nextReveal - now));
-          var elapsed = panelStart === null ? 0 : Math.min(lead, now - panelStart) - firstDelay;
-          panelStart = null;
-          nextReveal = now + revealItems(batch, wait, screenDuration - elapsed);
+          if (firstBatch) {
+            // Schedule header and panel in the same frame, with one shared budget.
+            header.forEach(function (node) { node.removeAttribute('data-reveal-pending'); });
+            var headerTime = header.length ? revealItems(header, lead) - lead : 0;
+            nextReveal = now + revealItems(batch, lead + headerTime, screenDuration + lead);
+            firstBatch = false;
+          } else {
+            var wait = Math.max(0, Math.min(775 * staggerScale, nextReveal - now));
+            nextReveal = now + revealItems(batch, wait);
+          }
         }, { rootMargin: '12px 0px' });
         revealObserver = observer;
         panel.querySelectorAll(revealElements + ',' + revealGroups).forEach(function (node) {
@@ -5821,8 +5828,7 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
           observer.observe(node);
         });
       }
-      var headerLead = revealItems(document.querySelectorAll('.brand, .nav-tab, .tool-chip'), 0);
-      revealPanel(document.querySelector('.view-panel.active'), headerLead || 0);
+      revealPanel(document.querySelector('.view-panel.active'), 0, '.brand, .nav-tab, .tool-chip');
       // Keep focused controls fully visible even during keyboard navigation.
       document.addEventListener('focusin', function (event) {
         if (!event.target.getAnimations || !event.target.matches(':focus-visible')) return;
@@ -5836,9 +5842,9 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
       function animateTab(panel, oldNav, oldTools) {
         tabMotion.forEach(function (motion) { motion.cancel(); });
         tabMotion = [];
-        var downloadDelay = 225 * motionScale * screenTiming;
-        var firstDelay = state.activeTab === 'color' ? downloadDelay : 170 * motionScale * screenTiming;
-        revealPanel(panel, firstDelay + (state.activeTab === 'color' ? 310 * staggerScale : 0), firstDelay);
+        var colorTab = state.activeTab === 'color';
+        revealPanel(panel, (colorTab ? 225 : 170) * motionScale * screenTiming,
+          colorTab ? '.palette-downloads button' : null);
         if (!panel.animate || reducedMotion.matches) return;
         document.getAnimations().forEach(function (motion) {
           if (motion.id === 'element-reveal') motion.cancel();
@@ -5859,7 +5865,6 @@ html[data-theme] .topbar:has(.palette-downloads:not([hidden])) {display:grid;gri
         }
         glide('.nav-tabs', oldNav);
         glide('.topbar-tools', oldTools);
-        if (direction === 1) revealItems(document.querySelectorAll('.palette-downloads button'), downloadDelay);
       }
 
       // Main Tabs
